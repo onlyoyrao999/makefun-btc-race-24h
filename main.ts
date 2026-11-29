@@ -8,22 +8,28 @@
 // carry the position out through a trailing stop.
 //
 //   Entry: the close has fallen at least 50 bps over the last 15 bars.
-//   Scale in: 5 equal buy tranches, one per bar, each a fifth of the cash
+//   Scale in: 3 equal buy tranches, one per bar, each a third of the cash
 //     held when the signal fired. A dip that triggered the signal often
-//     deepens for a few more bars, so later tranches usually buy cheaper.
+//     deepens for a few more bars, so later tranches usually buy cheaper,
+//     and three tranches get the position built faster than five, so more
+//     of it catches the bounce.
 //   Hold: track the highest close since entry. Exit when the close drops
 //     40 bps below that peak (trailing stop), or rises 120 bps above the
 //     entry close (take profit), or the 15-bar return rips back above
 //     +50 bps, or 240 bars have passed since the signal.
-//   Scale out: 5 equal sell tranches, one per bar, so a rally that keeps
-//     running is sold into rather than out of.
+//   Scale out: 3 equal sell tranches, one per bar, so a rally that keeps
+//     running is sold into rather than out of, and the exit completes
+//     faster than with five.
 //
 // Tuned on this competition's own 24h dev window (1,440 bars): the
-// 15-bar / 50 bps / 40 bps-trail / 120 bps-profit combination was the best
-// of a small grid searched offline, at about +$8 net PnL, 56 trades and
-// ~1.5% max drawdown in a simplified fill model. Neighbouring parameter
-// choices give similar results, so the bot is not balanced on a knife
-// edge: the edge comes from the dip-and-trail shape, not one magic number.
+// 15-bar / 50 bps / 40 bps-trail / 120 bps-profit combination with 3
+// tranches each way was the best of a small grid searched offline, at
+// about +$14.39 net PnL, 33 trades and ~1.3% max drawdown in the kit's
+// grader. Neighbouring parameter choices give similar results, so the bot
+// is not balanced on a knife edge: the edge comes from the dip-and-trail
+// shape, not one magic number. (Five tranches each way scored a touch
+// lower, about +$14.28 with ~1.5% drawdown; tighter trailing stops,
+// a lower entry threshold and shorter lookbacks all scored clearly worse.)
 //
 // Determinism: every comparison is exact BigInt integer arithmetic on the
 // bar closes the harness sends. No floats, no wall clock, no randomness,
@@ -53,9 +59,11 @@ const TRAIL_BPS = 40n;
 const PROFIT_BPS = 120n;
 // Give up on a position after this many bars.
 const MAX_HOLD = 240;
-// Tranches used to build the position up and wind it down.
-const BUY_TRANCHES = 5;
-const SELL_TRANCHES = 5;
+// Tranches used to build the position up and wind it down. Three, not
+// five: the position is built and exited faster, so more of it catches
+// the bounce and less of it lingers in a fading rally.
+const BUY_TRANCHES = 3;
+const SELL_TRANCHES = 3;
 // Slippage cap on every order, in bps (2% past the latest close).
 const SLIPPAGE_CAP_BPS = 200;
 
